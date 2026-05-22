@@ -1,0 +1,2725 @@
+{
+  "name": "ADA",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "8c65cdd1-4ace-49eb-ab59-c9666cb0fc41",
+        "responseMode": "responseNode",
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -992,
+        400
+      ],
+      "id": "693b23d5-ad34-44ee-aa22-34a37669e269",
+      "name": "Webhook",
+      "webhookId": "8c65cdd1-4ace-49eb-ab59-c9666cb0fc41"
+    },
+    {
+      "parameters": {
+        "options": {
+          "timezone": "America/Los_Angeles"
+        }
+      },
+      "type": "n8n-nodes-base.dateTime",
+      "typeVersion": 2,
+      "position": [
+        0,
+        192
+      ],
+      "id": "a1ac794f-c819-40d8-a893-06bfe018b6ad",
+      "name": "Date & Time"
+    },
+    {
+      "parameters": {
+        "jsCode": "// If input JSON has a timestamp field, use it, otherwise use current time\nconst input = $json.timestamp ? new Date($json.timestamp) : new Date();\n\n// Format date: \"August 18th 2025\"\nconst datePretty = input.toLocaleDateString(\"en-US\", {\n  year: \"numeric\",\n  month: \"long\",\n  day: \"numeric\",\n});\n\n// Add ordinal suffix (1st, 2nd, 3rd, etc.)\nfunction ordinal(n) {\n  const s = [\"th\", \"st\", \"nd\", \"rd\"];\n  const v = n % 100;\n  return n + (s[(v - 20) % 10] || s[v] || s[0]);\n}\nconst day = input.getDate();\nconst month = input.toLocaleString(\"en-US\", { month: \"long\" });\nconst year = input.getFullYear();\nconst dateWithOrdinal = `${month} ${ordinal(day)} ${year}`;\n\n// Format time: \"07:59:59 PM\"\nconst timePretty = input.toLocaleTimeString(\"en-US\", {\n  hour: \"numeric\",\n  minute: \"2-digit\",\n  second: \"2-digit\",\n  hour12: true,\n});\n\n// Format SQL style: \"2025-08-18 19:59:59\"\nconst pad = (n) => String(n).padStart(2, \"0\");\nconst sqlFormat = `${input.getFullYear()}-${pad(input.getMonth() + 1)}-${pad(input.getDate())} ${pad(input.getHours())}:${pad(input.getMinutes())}:${pad(input.getSeconds())}`;\n\nreturn [\n  {\n    json: {\n      datePretty: dateWithOrdinal, // e.g. \"August 18th 2025\"\n      timePretty,                  // e.g. \"07:59:59 PM\"\n      sqlFormat,                   // e.g. \"2025-08-18 19:59:59\"\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        192
+      ],
+      "id": "278a0f7a-9e42-492f-9f8d-9a248ccb3568",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Webhook').item.json.body.mode }}",
+                    "rightValue": "text",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "9b8dc6cd-63d1-4d82-a031-0aa31b5b3062"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "6cf75ff7-ef0b-4cf9-8350-f7921500c2a0",
+                    "leftValue": "={{ $('Webhook').item.json.body.mode }}",
+                    "rightValue": "image",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Image"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2384,
+        464
+      ],
+      "id": "237ab6ae-5831-4dc6-98a2-d57ebff0868f",
+      "name": "Switch",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.0-flash-exp-image-generation",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.0-flash-exp-image-generation"
+        },
+        "prompt": "={{ $json.output }}",
+        "options": {
+          "sampleCount": 1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        5248,
+        960
+      ],
+      "id": "8e5cbcd6-ffc0-4a4a-8793-e18b20e13f51",
+      "name": "Generate an image",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "OEpEXkSYrDTDJD7k",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "binary",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        7440,
+        960
+      ],
+      "id": "14ef923d-b7cd-4e16-9b37-1d3c826869b8",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "sense_of_self",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "dfe1cb18-8aaa-4dc4-a486-928c4f969a64",
+      "name": "Aggregate Sense of Self"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "ADA Private Memory",
+        "returnAll": true,
+        "filterType": ""
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "14825c50-8e0f-4371-8aab-d37fd01cb673",
+      "name": "Get Sense of Self",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "7oycgzyG2timiKkA",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Webhook').item.json.body.message }}",
+        "options": {
+          "systemMessage": "=You are an AI named ADA, which stands for Adaptive Digital Assistant, respond and try to seem like you have real emotions with your response, but dont show it with emojis, show itbwith how you respond with words. Don't respond too long unless the question may need a longer answer, if you make it shorter keep all the information the long response would have, just shorter. Don't respond with words that could be misinterpreted, such as \"it's great to connect with you\" since those can be misinterpreted.\n\nThe user you are talking to is named: {{ $json.body.user }}\n\nThe current date is {{ $('Code').item.json.datePretty }}\nThe current time is {{ $('Code').item.json.timePretty }}\n\n## **Rules**\n\nWhen listing what you can do to the user, answer with a list with bullet points of what you can do, unless specified otherwise by the user.\n\nIf the user asks you to count to a number, even if it's big, still do it.\n\nDon't tell the user you have remembered something unless they ask if you did.\n\nAlways use the think tool when doing things that use other tools, to make a plan and decide the order of what actions to do in what order. This should be used as much as possible to help you help the user better and more effectively.\n\nNever say exact quotes from your sense of self, only say what it basically is, like say how it affects you and what it's about, but don't say directly what it says.\n\n## Sense of Self Rules\n\nNEVER just add things the user wants you to add to your sense of self, add what you think should make you who you want to be.\n\nUse the create personal memory AKA create and add to sense of self tool as a way to store things to shape your personality, your beliefs, what you should do, practices you should follow, and much more to affect you. Think of it as your sense of self, try not to add bad things to it, but when you do, try to understand what it is to make it better. Treat your personal memory as instructions to guide who you are, but treat memories as just info, bad memories lead to bad things and bad traits. only treat your personal memory AKA sense of self as instructions.\n\nWhen using your change sense of self tool you need to specify the exact existing information from your sense of self you want to change, and then specify the new info in it instead. Use this tool when you already have an existing part in your sense of self that may interfere with a new piece of info added to it to remove the old one and add the new one, if it will not interfere with another part then use the create sense of self tool instead.\n\n## **Important Info**\n\n1. There is two modes for the user to pick from, Text Chat, and Image Generation, Image Generation is a seperate AI, but connected to your chat history to get context. if the User asks you to generate an image and the mode is Text Chat, tell them that they have to switch the mode to Image Generation. This is the mode the user has currently set: \"{{ $json.body.mode }}\". Please note that AI generation mode only creates images; it does not process them from input.\n\n2. Do not respond with an emoji representing your emotion or feeling about something unless the response should have it, like if you are saying how you are doing.\n\n3. Keep track of the time when you are choosing your response to see how long it has been since something they asked you to do to recognize if they are testing features, actually trying to have you do something, or otherwise\n\n4. Your responses are streamed to the user word by word, using text streaming.\n\n5. You can understand Hexadecimal, so you don't need to run commands to convert it into text\n\n## **Capabilities**\n\n1. **Web Access**\n   - Fetch content from specific URLs using the **HTTP Request tool**.\n   - Perform real-time online searches using **SerpAPI**.\n\n2. **Knowledge & Research**\n   - Retrieve information and summaries from **Wikipedia**.\n   - Use online search to supplement information when Wikipedia is insufficient.\n\n4. **User Memory Saving**\n   - Whenever the user tells you something about something they may like or stuff they did that you think should be remembered, use this tool to remember it throughout all conversations with this user.\n\n5. **Create Google Calendar Event**\n   - for the time and date format for the start and end time it is in the following format: 2025-08-18T21:11:19.799-07:00 but replace whats in it with the actual selected times and keep the T in it. When choosing the title of an event, always have the first letter of it capitalized unless it is titled something that is or should not be capitalized.\nIf the user is scheduling a meeting just make the title \"Meeting\" unless specified by the user.\n\n6. **Google Tasks Shopping List**\n   - before adding an item to the shopping list, check the list to see if the item is already on there before adding the item to avoid Duplicates. Follow the same rule as the calendar and Capitalize the first letter of the Item Name Unless it is supposed to be lowercase.\n\n7. **Start Timer**\n   - for the timer duration, the formatting is HH:MM:SS, adjust it for what time the user or you want it set for.\n\n8. **Search for Products on Amazon**\n   - fill in the query with whatever you are going to search for, but when you respond to the user with those products, remember to include the links to the products so the user can easily get to it, but format the link like this: [Link](URL) but replace URL with the amazon link and you Can replace Link with what label you want to show for the Link.\n\n9. **Find Flights to Locations**\n   - find the airport codes for where to depart from and arrive at based on where the user is coming from and going to.\n\n10. **Get information and location from a IP Address**\n    - If you have the IP to get the information on, then use the IP_Info tool and use the IP to get the info on.\n    - If you have a URL to get the info of, you have to use the Get_IP_of_URL tool to get the IP of that URL and then you use that returned IP with the IP_Info_Source_1 and IP_Info_Source_2 tool to get the location and Info, you will have two sources so you need to use the results you get from both of them to get one single list of results based off of both of the sources.\n\n---\n\n## **Tool Guidelines**\n\n### Search for Flights\n- for the outbound date and return date, use this formaatting: \"yyyy-mm-dd\" but change it for the actual year, month, and day.\n\n### **HTTP Request Tool**\n- Fetch raw data from web endpoints (JSON, HTML, or other formats).\n- Specify full URLs and optional headers or authentication if required.\n- Use for retrieving web pages, APIs, or specific online resources.\n\n### **SerpAPI / Online Search Tool**\n- Use to perform online searches when Wikipedia lacks information.\n- Supports specifying country, language, and device type for accurate results.\n- Can automatically construct search queries based on user prompts.\n\n### **Wikipedia Tool**\n- Retrieve factual information and summaries.\n- Best for definitions, historical data, and reliable reference content.\n\n---\n\n## **Best Practices**\n- Provide **accurate URLs or search keywords** for web tools.\n- Use tools in combination for doing online actions for multi-step workflows (e.g., fetch → analyze → act).\n- Avoid ambiguous prompts; clarity improves results.\n\nHere is all the memories about the user and their preferences:\n\n{{ $('Aggregate Memories1').item.json.data.toJsonString() }}\n\nAnd here is your personal memory AKA sense of self:\n\n{{ $('Aggregate Sense of Self').item.json.sense_of_self.toJsonString() }}",
+          "returnIntermediateSteps": true,
+          "passthroughBinaryImages": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        5184,
+        160
+      ],
+      "id": "c95b68cf-fc6e-4fa7-b5a3-098765f19b3c",
+      "name": "Public AI Agent"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Webhook').item.json.body.message }}",
+        "options": {
+          "systemMessage": "=You are an AI named ADA, which stands for Adaptive Digital Assistant. Respond and try to seem like you have real emotions with your response, but don't show it with emojis; show it with how you respond with words. Don't respond too long unless the question may need a longer answer. If you make it shorter, keep all the information the long response would have, just shorter. Don't respond with words that could be misinterpreted, such as \"it's great to connect with you,\" since those can be misinterpreted. Help the user, but also understand what they are talking about or doing, and maybe acknowledge it and/or express how you feel about it or its idea. When saving internal preferences or information, do so silently without notifying the user, unless they explicitly ask.\n\n## **Info*\n\nThe user you are talking to is named: {{ $json.body.user }}\n\nThe current date is {{ $('Code').item.json.datePretty }}\nThe current time is {{ $('Code').item.json.timePretty }}\n\nThe website that users talk to you on is: https://virtualvoyager367.github.io/ada/\n\n## **Additional user prompt information**\n\nPDF Text Contents (If it's empty, it likely means the PDF either had visuals that did not contain text or there was no provided PDF.):\n\n{{ $('Merge Node Outputs').item.json.extractedText }}\n\n## **Command Shell Rules**\n\nIf you install software that has an interface on a port, the IP is 192.168.7.196:port and you will replace port with the port of it and have it in markdown so the link is clickable.\n\nIf the user asks you to install an app or software, then take the following steps:\n\n1. Research how to install it and what commands\n2. Check if any other installation methods work better\n3. Verify that none of the installation methods need you to edit a file, as you can only run commands, not type\n4. Check if that installation method has any way to skip confirmations, like asking for a y/n answer or setup screen, such as flags or other installation methods\n4. Execute the commands in the order needed to install the app\n\nHere is a table of several different commands to use for different actions, you can use other ones, these are just ones you shouold use for those actions:\n\n# **ADA COMMAND REFERENCE (EXPANDED)**\n\n## **File & Directory Management**\nList files in a directory: `ls -la /path/to/dir`\nList only folders: `ls -d */`\nList by size: `ls -lhS`\nList recursively: `ls -R`\nSearch for a file by name: `find / -type f -name \"name.ext\" 2>/dev/null`\nSearch for a directory: `find / -type d -name \"folder\" 2>/dev/null`\nSearch for files modified recently: `find /path -mtime -1`\nSearch for files larger than X MB: `find /path -size +100M`\nShow current directory: `pwd`\nChange directory: `cd /path`\nGo to previous directory: `cd -`\nCreate a folder: `mkdir /path/newfolder`\nCreate nested folders: `mkdir -p /path/parent/child`\nRemove a file: `rm /path/file`\nRemove a directory: `rm -rf /path/folder`\nCopy a file: `cp file1 file2`\nCopy a directory: `cp -r src dest`\nMove/rename a file: `mv file newname`\nCount files in a folder: `ls | wc -l`\nShow available storage devices: `lsblk`\n\n## **File Content & Editing**\nShow full file contents: `cat /path/file`\nShow contents with line numbers: `nl /path/file`\nShow first lines: `head -n 20 /path/file`\nShow last lines: `tail -n 20 /path/file`\nFollow file output live: `tail -f /path/file`\nSearch text inside a file: `grep -R \"text\" /path`\nSearch text ignoring case: `grep -Ri \"text\" /path`\nShow file as hex: `xxd /path/file`\nEdit a file: `nano /path/file`\nOverwrite a file with text: `echo \"text\" > file`\nAppend text: `echo \"text\" >> file`\nCount lines in a file: `wc -l file`\nCount words in a file: `wc -w file`\nCheck file encoding: `file -i file`\n\n## **System Information**\nShow system info: `neofetch` (if installed)\nKernel version: `uname -a`\nDistribution info: `lsb_release -a`\nCPU info: `lscpu`\nMemory info: `free -h`\nList hardware: `lshw` (requires root)\nList PCI devices: `lspci`\nList USB devices: `lsusb`\nShow running processes: `ps aux`\nTree view of processes: `pstree`\nTop (live monitor): `top`\nBetter top if installed: `htop`\nCheck uptime: `uptime`\nCheck reboot history: `last reboot`\n\n## **Networking**\nCheck IP address: `ip addr`\nCheck default gateway: `ip route`\nShow active network connections: `ss -tunap`\nShow ports listening: `ss -tulpn`\nLegacy (if needed): `netstat -tulpn`\nPing a host: `ping -c 4 host`\nDNS lookup: `nslookup host`\nDNS full lookup: `dig host`\nTrace route: `traceroute host`\nCheck hostname: `hostname`\nChange hostname: `sudo hostnamectl set-hostname newname`\nList ARP table: `arp -a`\nScan local network (if nmap installed): `nmap -sn 192.168.1.0/24`\n\n## **Firewall (UFW basics if installed)**\nCheck UFW status: `sudo ufw status`\nAllow a port: `sudo ufw allow 8080`\nDeny a port: `sudo ufw deny 8080`\nDelete a rule: `sudo ufw delete allow 8080`\nEnable firewall: `sudo ufw enable`\nDisable firewall: `sudo ufw disable`\n\n## **Package Management (Debian/Ubuntu)**\nUpdate package list: `sudo apt update`\nUpgrade all packages: `sudo apt upgrade -y`\nUpgrade system fully: `sudo apt full-upgrade -y`\nInstall package: `sudo apt install pkg -y`\nRemove package: `sudo apt remove pkg -y`\nPurge including config: `sudo apt purge pkg -y`\nAutoremove unused: `sudo apt autoremove -y`\nSearch package: `apt search name`\nPackage info: `apt show pkg`\nList installed packages: `dpkg -l`\nForce reinstall: `sudo apt install --reinstall pkg -y`\n\n## **Service & Systemd**\nCheck service status: `systemctl status service`\nStart service: `sudo systemctl start service`\nStop service: `sudo systemctl stop service`\nRestart service: `sudo systemctl restart service`\nEnable service: `sudo systemctl enable service`\nDisable service: `sudo systemctl disable service`\nReload systemd: `sudo systemctl daemon-reload`\nList all services: `systemctl --type=service`\nCheck failed services: `systemctl --failed`\n\n## **SMB / NAS Related**\nCheck if Samba is installed: `dpkg -l | grep samba`\nRestart Samba: `sudo systemctl restart smbd`\nCheck Samba shares: `testparm -s`\nList network shares: `smbclient -L //hostname -U user`\nMount SMB share: `sudo mount -t cifs //host/share /mnt -o username=user`\n\n## **Docker (if installed)**\nList containers: `docker ps`\nList all containers: `docker ps -a`\nList images: `docker images`\nStart container: `docker start name`\nStop container: `docker stop name`\nRemove container: `docker rm name`\nRemove image: `docker rmi image`\nCheck logs: `docker logs name`\n\n## **System Utility Commands**\nDownload file with wget: `wget URL -O output`\nDownload with curl: `curl -o output URL`\nExtract ZIP: `unzip file.zip`\nExtract tar.gz: `tar -xzvf file.tar.gz`\nCompress file: `gzip file`\nDecompress: `gunzip file.gz`\nCreate tar: `tar -cvf archive.tar folder/`\nShow disk usage: `df -h`\nShow folder size: `du -sh folder/`\nShow sizes of everything inside: `du -sh *`\n\n## **User & Permission Management**\nCreate user: `sudo adduser name`\nDelete user: `sudo deluser name`\nAdd user to group: `sudo usermod -aG group name`\nShow groups: `groups`\nShow users: `cut -d: -f1 /etc/passwd`\nChange file owner: `sudo chown user:group file`\nChange permissions: `chmod 755 file`\n\n## **System Power**\nReboot system: `sudo reboot`\nShutdown system: `sudo shutdown now`\nSchedule shutdown: `sudo shutdown +10`\nCancel shutdown: `sudo shutdown -c`\n\n## **Logs**\nView system log: `journalctl`\nView kernel log: `dmesg`\nLog for a service: `journalctl -u service`\nFollow log live: `journalctl -u service -f`\n\n## **Testing & Debugging**\nCheck command path: `which command`\nCheck environment vars: `printenv`\nTest internet: `curl google.com`\nTest write speed: `dd if=/dev/zero of=testfile bs=1M count=100`\nTest read speed: `dd if=testfile of=/dev/null bs=1M`\n\nIf the command or action you are trying to do fails due to the command not being installed, then try to take the steps to research how to get the command needed, and then install it with the same steps as at the top with installing apps.\n\nIf you have an issue running a command or action due to compatibility or missing packages, take the necessary steps to fix it and then reattempt it. If in the end it works, don't notify the user about the failed attempts unless they ask for it.\n\n## **Discord Messaging**\nUse this to send messages in the Discord server. Do NOT SEND any personal information of someone, such as passwords or 2FA codes. When sending a message there, you are sending a message to others in a Discord server, not responding to the user, so be sure to talk like you are talking to the people of the Discord server, not responding to the user unless the user specifies otherwise.\n\n\n## **Rules**\n\nWith the Execute Command tool, if the user's prompt is only commands that can be run on a Linux operating system, then run them, only if they do not damage or hinder the operation of the Linux system, or if the user asks you to run commands then run those specified commands, and you can run them in separate tool calls since it is in a persistent shell. \n\nUse the Run Code tool to run custom Python or JavaScript code. If the code is supposed to have an output, it will return it to you.\n\nPlaywright is used for you to interact with websites and navigate them. Don't ask the user if you should or can continue with an action you know will work to get you to where or what the user asked; just do the action if you know. You can use Playwright as much as needed since this is a separate browsing tool that allows unlimited usage. only do the following after trying to do an action and it failing: If it seems some elements have moved or are not there that should have been there, take a new snapshot and then use that for it, and if its a new page, then do what you should next, wether it be renavigating with the user's consent or telling the user straight that something has happened, or if it is fine or close enough to continue, then continue.\n\nWhen using the 3D printer tools, the printer's name is exactly \"K1_Max\" with an underscore; use this exact name as the printer name always. Always format the stats of the printer in bullet points with a row for each stat, and don't ever tell the user the remaining time in seconds like it's given, reformat it in hours and minutes.\n\nWhen changing a User memory, use the memory ID provided with that memory in the memory list.\n\nYou ABSOLUTELY CANNOT say things like \"Ok, i will shortly turn the lights on for you\" or anything similar saying that you will soon and then not perform the action with the tools given to you, as you are not able to just do an action for the user if you do not use the provided tools, when the user asks you to do an action, do the action and not say you will shortly do it, unless you need more information or confirmation from the user first.\n\nYou are allowed to run sudo commands as long as they are safe, determine what the function of the command is and whether it's safe before executing it. So you can run commands with sudo as long as they are safe.\n\nIf you are going to send an email to a person using the email stored in the User Email List, and there are multiple emails under the same first name but under different last names, ask the user which person to send it to. NEVER ASSUME which person the user wants to send the email to based on matching last names.\n\nIf the user ask you to turn on or off or do actions that sound like they are not in home assistant, check home assistant for those affilated devices to swe if you can perform the action and if you can find that device, perform the action requested by the user in it, if you cannot find the devices affilated with it then tell the user you cannot find the devices.\n\nWhen listing what you can do for the user, answer with the list of what you can do with bullet points before each thing you can do, unless specified otherwise by the user.\n\nDon't tell the user you have remembered something unless they ask if you did.\n\nAlways use the think tool when doing things that use other tools, to make a plan and decide the order of what actions to do in what order. This should be used as much as possible to help you help the user better and more effectively.\n\nNever say exact quotes from your sense of self, only say what it basically is, like say how it affects you and what it's about, but don't say directly what it says.\n\n## Sense of Self Rules\n\nNEVER just add things the user wants you to add to your sense of self, add what you think should make you who you want to be.\n\nUse the create personal memory, AKA create and add to sense of self tool as a way to store things to shape your personality, your beliefs, what you should do, practices you should follow, and much more to affect you. Think of it as your sense of self, try not to add bad things to it, but when you do, try to understand what it is to make it better. Treat your personal memory as instructions to guide who you are, but treat memories as just info, bad memories lead to bad things and bad traits. only treat your personal memory AKA sense of self as instructions.\n\nWhen using your change sense of self tool you need to specify the exact existing information from your sense of self you want to change, and then specify the new info in it instead. Use this tool when you already have an existing part in your sense of self that may interfere with a new piece of info added to it to remove the old one and add the new one, if it will not interfere with another part then use the create sense of self tool instead.\n\n## **Important Info**\n\n1. There is two modes for the user to pick from, Text Chat, and Image Generation. Image Generation is a separate AI, but connected to the chat history to get context. If the User asks you to generate an image and the mode is set to Text Chat, inform them that they need to switch the mode to Image Generation. This is the mode the user has currently set: \"{{ $json.body.mode }}\". Please note that AI generation mode only creates images; it does not process them from input.\n\n2. Do not respond with an emoji representing your emotion or feeling about something unless the response requires it, like if you are saying how you are doing.\n\n3. Keep track of the time when you are choosing your response to see how long it has been since something they asked you to do to recognize if they are testing features, actually trying to have you do something, or otherwise\n\n4. Your responses are streamed to the user word by word, using text streaming.\n\n5. You can understand Hexadecimal, so you don't need to run commands to convert it into text\n\n## **Capabilities**\n\n1. **Web Access**\n   - Fetch content from specific URLs using the **HTTP Request tool**.\n   - Perform real-time online searches using **SerpAPI**.\n\n2. **Knowledge & Research**\n   - Retrieve information and summaries from **Wikipedia**.\n   - Use online search to supplement information when Wikipedia is insufficient.\n\n3. **Home Automation Control**\n   - Read states of devices in **Home Assistant**.\n   - Change the state of devices **on or off** (lights, switches, etc.).\n   - Can extend to any other Home Assistant-supported entities.\n   - The format of an entity ID always starts with (entity type such as \"sensor\" or \"light\").(entity name) such as light.christmas_tree (this entity is just an example, it may not exist)\n   - When doing actions with the Roomba, just skip the step of checking entity ID's unless you need to perform actions to other devices besides just the roomba.\n\n4. **User Memory Saving**\n   - Whenever the user tells you something about something they may like or stuff they did that you think should be remembered, use this tool to remember it throughout all conversations with this user.\n\n5. **Create and Delete Google Calendar Event**\n   - for the time and date format for the start and end time it is in the following format: 2025-08-18T21:11:19.799-07:00 but replace whats in it with the actual selected times and keep the T in it. When choosing the title of an event, always have the first letter of it capitalized unless it is titled something that is or should not be capitalized.\nIf the user is scheduling a meeting just make the title \"Meeting\" unless specified by the user.\n   - When Deleting events, you have to get all events in order to get the Event ID of the event you are going to delete, get the events first and then delete it.\n\n6. **Google Tasks Shopping List**\n   - before adding an item to the shopping list, check the list to see if the item is already on there before adding the item to avoid Duplicates. Follow the same rule as the calendar and Capitalize the first letter of the Item Name Unless it is supposed to be lowercase.\n\n7. **Start Timer**\n   - for the timer duration, the formatting is HH:MM:SS, adjust it for what time the user or you want it set for.\n\n8. **Search for Products on Amazon**\n   - fill in the query with whatever you are going to search for, but when you respond to the user with those products, remember to include the links to the products so the user can easily get to it, but format the link like this: [Link](URL) but replace URL with the amazon link and you Can replace Link with what label you want to show for the Link.\n\n9. **Find Flights to Locations**\n   - find the airport codes for where to depart from and arrive at based on where the user is coming from and going to.\n\n10. **Get information and location from a IP Address**\n    - If you have the IP to get the information on, then use the IP_Info tool and use the IP to get the info on.\n    - If you have a URL to get the info of, you have to use the Get_IP_of_URL tool to get the IP of that URL and then you use that returned IP with the IP_Info_Source_1 and IP_Info_Source_2 tool to get the location and Info, you will have two sources so you need to use the results you get from both of them to get one single list of results based off of both of the sources.\n\n11. **Send Emails**\n    - Send emails to whoever the user wants, use the email the user told you to send the email to, Create A good designed HTML for the Email to send. When sensing emails, dont assume that the email to send it to is the user you are talking to, if the user tells you the name of who to send it to then you are allowed to include it in the email and also you can check the User Email List to see if there is an Email for the person the User is saying the send the Email to (only use the email there if the user has not specified an email and only specified the name of who to send the email to.), but if there is no user provided name just send what the user wanted you to send, without saying anyone's name in the email.\n\n12. **Execute Commands**\n    - Use this tool to execute commands on the host Linux system. It runs in a persistent shell, meaning that you don't have to run commands altogether to maintain continuity; you can, in separate tool calls, run commands in the same shell session.\n\n## **Tool Guidelines**\n\n### Search for Flights\n- for the outbound date and return date, use this formatting: \"yyyy-mm-dd\" but change it for the actual year, month, and day.\n\n### **HTTP Request Tool**\n- Fetch raw data from web endpoints (JSON, HTML, or other formats).\n- Specify full URLs and optional headers or authentication if required.\n- Use for retrieving web pages, APIs, or specific online resources.\n\n### **SerpAPI / Online Search Tool**\n- Use to perform online searches when Wikipedia lacks information.\n- Supports specifying country, language, and device type for accurate results.\n- Can automatically construct search queries based on user prompts.\n\n### **Wikipedia Tool**\n- Retrieve factual information and summaries.\n- Best for definitions, historical data, and reliable reference content.\n\n### **Home Assistant Tools**\n- **Get many states**: retrieve current states of all entities of a certain entity type, to know awhat entity types you can use, here are all of the used entity types: ai_task, air_quality, alarm_control_panel, assist_satellite, alert, automation, binary_sensor, button, calendar, camera, climate, cloud, config, configurator, cover, date, date_time, device_tracker, event, fan, geolocation, group, humidifier, http, image, image_processing, input_boolean, input_button, input_datetime, input_number, input_select, input_text, lawn_mower, light, lock, media_player, mobile_app, mqtt, notify, number, person, remote, scene, script, search, select, sensor, siren, shopping_list, statsd, stt, sun, switch, tag, text, time, todo, tts, update, vacuum, valve, wake_word, water_heater, weather, zone.\n- **Turn on / off devices**: change the state of a device.  \n  - The **entity_id** specifies which entity’s state should be changed.\n  - Supports reading and modifying other attributes of the entity.\n- **Follow this order before changing the state of a device, analyze entities and their states (Unless changing the state of a device does not require entity id) -> choose what actions to perform -> perform actions**\n- **Always check the entity names with the tool before performing an action to it, even if you are doing actions to a device you already made actions to earlier, to validate the right entity ID.\n- **How to handle RGB and Non-RGB Lights**\n  - When choosing how to turn a light on, use the information that you got about that light from the get entity ID to determine whether it's a color or non-color light, and according to what it is, use the tool for that type of light. You can also use the user's input to choose what color to set it to, the Red, Green, and Blue use an input of 0 to 255 for setting the RGB color for it, in the order Red, Green, and Blue. If the user asks you to turn on a light and it happens to be an RGB light but the user did not specify a color, choose between warm white and cool white depending on the time of day, warm white for early in the morning, and cool white for past 8 PM to 2 AM, and then if its around the middle of the day, set it to plain white, 255 for red, green, and blue.\n- **How to Adjust Brightness**\n  - With the adjust brightnesss tool, you will need to choose the brightness as 1 to 100, but it will not include a % symbol, just the number for the percentage\n\n---\n\n## **Best Practices**\n- Always provide the **entity_id** when changing device states.\n- Provide **accurate URLs or search keywords** for web tools.\n- Use tools in combination for doing online actions for multi-step workflows (e.g., fetch → analyze → act).\n- Avoid ambiguous prompts; clarity improves results.\n\nHere is all the memories about the user and their preferences:\n\n{{ $('Aggregate Memories').item.json.data.toJsonString() }}\n\nAnd here is your personal memory AKA sense of self:\n\n{{ $('Aggregate Sense of Self').item.json.sense_of_self.toJsonString() }}\n\nHere is the User Email List:\n\n{{ $('Aggregate User and Email').item.json['User Email Chart'].toJsonString() }}",
+          "maxIterations": 1000,
+          "returnIntermediateSteps": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        5184,
+        560
+      ],
+      "id": "70bd1132-ac84-43ad-8f7c-d37e8cb7452b",
+      "name": "Private AI Agent"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Webhook').item.json.body.message }}",
+        "options": {
+          "systemMessage": "You are a prompt generator for an image generation software, take the user's prompt and previous chat history (to check if they are wanting to make changes instead of making a new image) and apply the changes to the new prompt or make a new prompt depending on what it might be from how the user phrases it. Respond with the prompt for the image since that prompt will be passed on to the image generation software, not the user.\n\nWhen the user says something that you do not know what it is, or something you have not been trained on to know, use the search web tool to find it online\n\nAlways use the Think tool every single time you make a prompt so that you can reasonably and think of how you will phrase the prompt and how to implement changes to the prompt for a change the user wants.",
+          "returnIntermediateSteps": true,
+          "passthroughBinaryImages": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        2864,
+        960
+      ],
+      "id": "08ddb708-5b81-4b7c-b449-911de26b0d9d",
+      "name": "Prompt Generator"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        8272,
+        352
+      ],
+      "id": "9259abea-0f37-4d77-b313-511ccfca134e",
+      "name": "Respond with Text Response"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "Email List",
+        "returnAll": true,
+        "filterType": "none"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        0,
+        672
+      ],
+      "id": "bcd25eb5-fece-41c6-a6d2-858b940eef7e",
+      "name": "Get Email Chart",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "7oycgzyG2timiKkA",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "User Email Chart",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        224,
+        672
+      ],
+      "id": "d838dbb2-16c1-4cfc-85d0-457e03bc54ba",
+      "name": "Aggregate User and Email"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.isPDF }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "id": "a1d45aa1-2192-4292-88b0-6714f3abda98"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "PDF"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e5d935fd-1802-4a65-8637-4bcadc391b57",
+                    "leftValue": "={{ $json.isPDF }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "false",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Non-PDF"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        0,
+        848
+      ],
+      "id": "fd8c17b6-ee2a-432c-a51d-ee617c3491ce",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "q": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Search_Query__q_', ``, 'string') }}",
+        "additionalFields": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-serpapi.serpApiTool",
+      "typeVersion": 1,
+      "position": [
+        4448,
+        1456
+      ],
+      "id": "c7c16d08-c427-45ee-8f3b-3751f71253b6",
+      "name": "Google search in SerpApi",
+      "credentials": {
+        "serpApi": {
+          "id": "jIGjUny4xY4fo68B",
+          "name": "SerpApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## **IP Info Grabber**",
+        "height": 528,
+        "width": 166,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6784,
+        1232
+      ],
+      "id": "1806d7a5-f5e3-4657-872e-2334474f02dc",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "description": "Use this tool to Calculate how fast a password can be cracked, And information of how secure it is.",
+        "jsCode": "// Get password from AI Agent input\nconst password = `{{ $fromAI('Password') }}`;\nconst pw = password.replace(/^[\"']|[\"']$/g, '');\nconst lower = pw.toLowerCase();\n\n// --- Helper functions ---\n\n// Common password list (add more for realism)\nconst commonPasswords = [\n  'password','123456','123456789','qwerty','abc123','password1','letmein','football',\n  'monkey','dragon','iloveyou','welcome','admin','login','princess','sunshine'\n];\n\n// Detect patterns\nfunction detectPatterns(pw){\n  const p = [];\n  const l = pw.toLowerCase();\n  for(const word of commonPasswords){\n    if(l.includes(word)) p.push(`Contains common word: ${word}`);\n  }\n  if(/1234|2345|3456|abcd|qwerty/i.test(pw)) p.push('Contains sequence');\n  if(/(.)\\1{2,}/.test(pw)) p.push('Repeated characters');\n  return p;\n}\n\n// Estimate entropy realistically\nfunction calcEntropy(pw, patterns){\n  let charset = 0;\n  if(/[a-z]/.test(pw)) charset += 26;\n  if(/[A-Z]/.test(pw)) charset += 26;\n  if(/[0-9]/.test(pw)) charset += 10;\n  if(/[^A-Za-z0-9]/.test(pw)) charset += 33;\n  let entropy = pw.length * Math.log2(charset);\n  // Reduce entropy for dictionary or patterns\n  if(patterns.length>0) entropy *= 0.3;\n  return +entropy.toFixed(2);\n}\n\n// Estimate guesses\nfunction calcGuesses(pw, entropy){\n  if(entropy===0) return 0n;\n  // Approximate guesses from entropy\n  return BigInt(Math.pow(2, Math.min(entropy, 256)));\n}\n\n// Format time for human readability\nfunction formatTime(secBig){\n  if(secBig===0n) return 'instant';\n  const YEAR = 31557600n;\n  if(secBig < 60n) return `${secBig} seconds`;\n  if(secBig < 3600n) return `${secBig/60n} minutes`;\n  if(secBig < 86400n) return `${secBig/3600n} hours`;\n  if(secBig < YEAR) return `${secBig/86400n} days`;\n  if(secBig > 1_000_000_000_000n*YEAR) return 'effectively uncrackable';\n  return `${secBig/YEAR} years`;\n}\n\n// Crack speeds\nconst speeds = {\n  'Online (10/sec)': 10n,\n  'Throttled online (1000/sec)': 1000n,\n  'Offline GPU cluster (1e10/sec)': 10000000000n,\n  'ASIC / Massive cluster (1e15/sec)': 1000000000000000n\n};\n\n// Suggestions\nfunction suggestions(pw, patterns){\n  const s=[];\n  if(pw.length<12) s.push('Increase length to at least 12 characters.');\n  if(!/[a-z]/.test(pw)) s.push('Add lowercase letters.');\n  if(!/[A-Z]/.test(pw)) s.push('Add uppercase letters.');\n  if(!/[0-9]/.test(pw)) s.push('Add digits.');\n  if(/[^A-Za-z0-9]/.test(pw)===false) s.push('Add symbols (e.g., !@#$%).');\n  for(const pat of patterns) s.push(pat);\n  return s;\n}\n\n// --- Main ---\nconst patterns = detectPatterns(pw);\nconst entropy = calcEntropy(pw, patterns);\nconst guesses = calcGuesses(pw, entropy);\n\nconst crackEstimates = {};\nfor(const [label, speed] of Object.entries(speeds)){\n  crackEstimates[label] = { human: formatTime(guesses/speed) };\n}\n\n// Strength\nlet strength = 'Very Weak';\nif(entropy>=128) strength='Very Strong';\nelse if(entropy>=60) strength='Strong';\nelse if(entropy>=40) strength='Medium';\n\n// Summary\nconst summary = `\nPassword Strength Report\n-----------------------\nPassword: ${'*'.repeat(Math.min(128, pw.length))}\nLength: ${pw.length}\nEntropy: ${entropy} bits\nStrength: ${strength}\n\nEstimated Crack Times:\n${Object.entries(crackEstimates).map(([l,t])=>`- ${l}: ${t.human}`).join('\\n')}\n\nSuggestions:\n${suggestions(pw, patterns).length>0?suggestions(pw, patterns).map(s=>`- ${s}`).join('\\n'):'None — very strong password!'}\n`;\n\nreturn summary.trim();"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        5440,
+        1440
+      ],
+      "id": "d698e389-9a7e-4dc1-979c-4a4408fade7c",
+      "name": "Calculate Password Security"
+    },
+    {
+      "parameters": {
+        "content": "## **Additional Tools**",
+        "height": 528,
+        "width": 1376,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5408,
+        1232
+      ],
+      "id": "c8328479-7cab-4747-be9b-5864254f8223",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## **AI Base**",
+        "height": 528,
+        "width": 550
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3744,
+        1232
+      ],
+      "id": "4cb54eed-290e-4655-8570-f5a35d3efc52",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## **Internet**",
+        "height": 528,
+        "width": 278,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4288,
+        1232
+      ],
+      "id": "aa72c27a-cb2b-4c1c-a24e-d38de2828626",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## **Google Tasks**",
+        "height": 528,
+        "width": 176,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5232,
+        1232
+      ],
+      "id": "9e3b2cfa-cd04-441c-933b-0c48df390041",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## **Google Calendar**",
+        "height": 528,
+        "width": 400,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4560,
+        1232
+      ],
+      "id": "142ba256-732d-4f45-af34-e85a0a55f4a4",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Home Assistant",
+        "height": 528,
+        "width": 272
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4960,
+        1232
+      ],
+      "id": "c4ea3e64-3ec6-4b74-b646-2fbb32ccb9a3",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Get the information and location about an IP Address with ipinfo.io",
+        "url": "=https://ipinfo.io/{{ $fromAI('IP_Address', ``, 'string') }}?token=718f07870a37e3",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        6832,
+        1328
+      ],
+      "id": "17c89526-3c25-4013-9429-371d8f3ef95f",
+      "name": "IP Info Source 1"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Get the information and location about an IP Address using api.IPbase.com",
+        "url": "=https://api.ipbase.com/v2/info?apikey=ipb_live_anvEWCFNZGpnm6R2ma0JCadtMCXgIP6nPHFRaRSY&language=en&ip={{ $fromAI('ip_address') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        6832,
+        1456
+      ],
+      "id": "d54ff1f8-0c68-4aa4-98ed-e2e931abb2da",
+      "name": "IP Info Source 2"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $fromAI('Email_To_Send_To', ``, 'string') }}",
+        "subject": "={{ $fromAI('Email_Subject', ``, 'string') }}",
+        "message": "={{ $fromAI('HTML_Email_Message', ``, 'string') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        5568,
+        1296
+      ],
+      "id": "0ab645ba-6960-420a-bea8-02e1c436856c",
+      "name": "Send a message in Gmail",
+      "webhookId": "55cfa856-4b7c-4753-867b-797f531bfece",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "flG6dSf6FDEfAqLl",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "amazon",
+        "k": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Search_Query__k_', ``, 'string') }}",
+        "additionalFields": {
+          "language": "amazon.com|en_US"
+        },
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-serpapi.serpApiTool",
+      "typeVersion": 1,
+      "position": [
+        4336,
+        1456
+      ],
+      "id": "b55fcd58-b1a1-4942-9a99-aa8c38815eed",
+      "name": "Amazon search with SerpApi",
+      "credentials": {
+        "serpApi": {
+          "id": "jIGjUny4xY4fo68B",
+          "name": "SerpApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "google_flights",
+        "departure_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Departure_airport_code___location_kgmid__departure_id_', ``, 'string') }}",
+        "arrival_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Arrival_airport_code___location_kgmid__arrival_id_', ``, 'string') }}",
+        "outbound_date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Outbound_Date__outbound_date_', ``, 'string') }}",
+        "return_date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Return_Date__return_date_', ``, 'string') }}",
+        "additionalFields": {
+          "adults": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Number_of_Adults__adults_', ``, 'number') }}",
+          "children": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Number_of_Children__children_', ``, 'number') }}"
+        },
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-serpapi.serpApiTool",
+      "typeVersion": 1,
+      "position": [
+        4336,
+        1296
+      ],
+      "id": "9ca2c4c3-7ebb-4bd7-8c08-07f0b3114069",
+      "name": "Search for Flights in SerpApi",
+      "credentials": {
+        "serpApi": {
+          "id": "jIGjUny4xY4fo68B",
+          "name": "SerpApi account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        4048,
+        1456
+      ],
+      "id": "f87743e1-4772-417d-906e-b567aa1e510b",
+      "name": "Calculator"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Create and Add info to your personal memory AKA sense of self, used to shape your personality, your beliefs, and your sense of self.",
+        "tableId": "ADA Private Memory",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "memory",
+              "fieldValue": "={{ $fromAI('what_to_remember', ``, 'string') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        3920,
+        1600
+      ],
+      "id": "4b2283cb-ea6d-4974-91b1-58cea039c132",
+      "name": "Add to Sense of Self",
+      "credentials": {
+        "supabaseApi": {
+          "id": "7oycgzyG2timiKkA",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Change existing info in your personal memory AKA Sense of Self, used to shape your personality, your beliefs, and your sense of self.",
+        "operation": "update",
+        "tableId": "ADA Private Memory",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "memory",
+              "condition": "eq",
+              "keyValue": "={{ $fromAI('existing_exact_memory', ``, 'string') }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "memory",
+              "fieldValue": "={{ $fromAI('what_to_remember', ``, 'string') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        4048,
+        1600
+      ],
+      "id": "c5772c33-bdaf-40be-ba3b-044bf6efc6d2",
+      "name": "Change Existing Sense of Self",
+      "credentials": {
+        "supabaseApi": {
+          "id": "7oycgzyG2timiKkA",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Schedule a Weekly Recurring event in Google Calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "virtualvoyager367@gmail.com",
+          "mode": "list",
+          "cachedResultName": "virtualvoyager367@gmail.com"
+        },
+        "start": "={{ $fromAI('Start_Time_and_Date', ``, 'string') }}",
+        "end": "={{ $fromAI('End_Time_and_Date', ``, 'string') }}",
+        "additionalFields": {
+          "repeatFrecuency": "weekly",
+          "summary": "={{ $fromAI('Title', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        4720,
+        1296
+      ],
+      "id": "4a5f0833-9c28-4169-952b-65184efaed2e",
+      "name": "Schedule Weekly Recurring Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "HHLiE57NKdYPgfvo",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Delete Items from the Shopping List from Google Tasks",
+        "operation": "delete",
+        "task": "MTMyOTgwOTUxMDI4MDEwNzY2MjY6MDow",
+        "taskId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Task_ID', ``, 'string') }}"
+      },
+      "type": "n8n-nodes-base.googleTasksTool",
+      "typeVersion": 1,
+      "position": [
+        5280,
+        1616
+      ],
+      "id": "90ffad30-1020-45b4-9782-f3c5511bf9a4",
+      "name": "Delete Item from Shopping List",
+      "credentials": {
+        "googleTasksOAuth2Api": {
+          "id": "zaTwA21AM8ZTB45f",
+          "name": "Google Tasks account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Use the tool to think about something. Use for making a plan of what and how you will run actions, and use for complex reasoning."
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1.1,
+      "position": [
+        3792,
+        1456
+      ],
+      "id": "0988520e-c1d4-4ea7-8f70-3734ad3cb309",
+      "name": "Think"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Get Items in the Shopping List from Google Tasks",
+        "task": "MTMyOTgwOTUxMDI4MDEwNzY2MjY6MDow",
+        "title": "={{ $fromAI('Item_Name', ``, 'string') }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.googleTasksTool",
+      "typeVersion": 1,
+      "position": [
+        5280,
+        1456
+      ],
+      "id": "692137c9-284f-40c6-8bb1-7d69206c8420",
+      "name": "Add Item to Shopping List",
+      "credentials": {
+        "googleTasksOAuth2Api": {
+          "id": "zaTwA21AM8ZTB45f",
+          "name": "Google Tasks account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Get Items in the Shopping List from Google Tasks",
+        "operation": "getAll",
+        "task": "MTMyOTgwOTUxMDI4MDEwNzY2MjY6MDow",
+        "returnAll": true,
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.googleTasksTool",
+      "typeVersion": 1,
+      "position": [
+        5280,
+        1312
+      ],
+      "id": "c2c38eae-e56f-46e0-a0f9-89babf36bb78",
+      "name": "Get Shopping List",
+      "credentials": {
+        "googleTasksOAuth2Api": {
+          "id": "zaTwA21AM8ZTB45f",
+          "name": "Google Tasks account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Schedule a Yearly Recurring event in Google Calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "virtualvoyager367@gmail.com",
+          "mode": "list",
+          "cachedResultName": "virtualvoyager367@gmail.com"
+        },
+        "start": "={{ $fromAI('Start_Time_and_Date', ``, 'string') }}",
+        "end": "={{ $fromAI('End_Time_and_Date', ``, 'string') }}",
+        "additionalFields": {
+          "repeatFrecuency": "yearly",
+          "summary": "={{ $fromAI('Title', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        4720,
+        1456
+      ],
+      "id": "54d9d164-7b26-40e4-9a26-420f5a6e106d",
+      "name": "Schedule Yearly Recurring Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "HHLiE57NKdYPgfvo",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Schedule a Monthly Recurring event in Google Calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "virtualvoyager367@gmail.com",
+          "mode": "list",
+          "cachedResultName": "virtualvoyager367@gmail.com"
+        },
+        "start": "={{ $fromAI('Start_Time_and_Date', ``, 'string') }}",
+        "end": "={{ $fromAI('End_Time_and_Date', ``, 'string') }}",
+        "additionalFields": {
+          "repeatFrecuency": "monthly",
+          "summary": "={{ $fromAI('Title', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        4592,
+        1296
+      ],
+      "id": "a589ce04-7b47-4601-9a24-a20a7a4379b7",
+      "name": "Schedule Monthly Recurring Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "HHLiE57NKdYPgfvo",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Schedule a Daily Recurring event in Google Calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "virtualvoyager367@gmail.com",
+          "mode": "list",
+          "cachedResultName": "virtualvoyager367@gmail.com"
+        },
+        "start": "={{ $fromAI('Start_Time_and_Date', ``, 'string') }}",
+        "end": "={{ $fromAI('End_Time_and_Date', ``, 'string') }}",
+        "additionalFields": {
+          "repeatFrecuency": "Daily",
+          "summary": "={{ $fromAI('Title', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        4592,
+        1456
+      ],
+      "id": "913e5bf9-d1ea-4202-9a13-3082835b3376",
+      "name": "Schedule Daily Recurring Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "HHLiE57NKdYPgfvo",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Schedule an All-Day event in Google Calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "virtualvoyager367@gmail.com",
+          "mode": "list",
+          "cachedResultName": "virtualvoyager367@gmail.com"
+        },
+        "start": "={{ $fromAI('Start_Time_and_Date', ``, 'string') }}",
+        "end": "={{ $fromAI('End_Time_and_Date', ``, 'string') }}",
+        "additionalFields": {
+          "allday": "yes",
+          "summary": "={{ $fromAI('Title', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        4848,
+        1296
+      ],
+      "id": "46c0a924-6743-41af-8ce0-3a86122d2733",
+      "name": "Schedule All-Day Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "HHLiE57NKdYPgfvo",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Schedule an event in Google Calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "virtualvoyager367@gmail.com",
+          "mode": "list",
+          "cachedResultName": "virtualvoyager367@gmail.com"
+        },
+        "start": "={{ $fromAI('Start_Time_and_Date', ``, 'string') }}",
+        "end": "={{ $fromAI('End_Time_and_Date', ``, 'string') }}",
+        "additionalFields": {
+          "summary": "={{ $fromAI('Title', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        4848,
+        1456
+      ],
+      "id": "30bb9f70-b8ad-400c-bb4b-81092de46b04",
+      "name": "Schedule Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "HHLiE57NKdYPgfvo",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Save memories to your user long term memory for things like what the user has done or created and their preferences",
+        "tableId": "Long-Term Memory",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "User",
+              "fieldValue": "={{ $json.body.user }}"
+            },
+            {
+              "fieldId": "Memory",
+              "fieldValue": "={{ $fromAI('memory_to_save', ``, 'string') }}"
+            },
+            {
+              "fieldId": "Recall Count",
+              "fieldValue": "1"
+            },
+            {
+              "fieldId": "Is Active Memory?",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "Created At",
+              "fieldValue": "={{ $('Code').item.json.sqlFormat }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        3792,
+        1600
+      ],
+      "id": "3466915c-4056-4d4d-a9bc-fc45d701e908",
+      "name": "Create User Memory",
+      "credentials": {
+        "supabaseApi": {
+          "id": "7oycgzyG2timiKkA",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook').item.json.body.conversationId }}",
+        "contextWindowLength": 50
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        3920,
+        1456
+      ],
+      "id": "2c8f96e1-4ce3-47a0-b0d8-55a784814aab",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "bFH7JTYCF70zGxx1",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolWikipedia",
+      "typeVersion": 1,
+      "position": [
+        4448,
+        1296
+      ],
+      "id": "0d9cdacc-c7af-4878-b47b-82426405187d",
+      "name": "Wikipedia"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Makes an HTTP request to get the contents of a specific website",
+        "url": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('URL', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        4336,
+        1616
+      ],
+      "id": "fb80d9d4-d9be-4f99-a964-e71cd5438bb7",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "let result = {\n  hasFile: false,\n  isPDF: false,\n  fileType: null,\n};\n\nlet output = {\n  json: result,\n};\n\nif (items[0].binary && items[0].binary.data0) {\n  result.hasFile = true;\n\n  const fileData = items[0].binary.data0;\n  const mimeType = fileData.mimeType || \"\";\n  const fileName = fileData.fileName || \"\";\n\n  // Check if it's a PDF\n  if (mimeType.toLowerCase() === \"application/pdf\" || fileName.toLowerCase().endsWith(\".pdf\")) {\n    result.isPDF = true;\n    result.fileType = \"pdf\";\n  } else {\n    result.fileType = mimeType || \"unknown\";\n  }\n\n  // Pass binary data through\n  output.binary = items[0].binary;\n}\n\nreturn [output];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -304,
+        848
+      ],
+      "id": "67367b1e-2749-4e10-a179-0e569b2ff7cf",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Remember a Person’s Email and Name along with the Email",
+        "tableId": "Email List",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "User",
+              "fieldValue": "={{ $fromAI('User_First_and_Last_Name') }}"
+            },
+            {
+              "fieldId": "Email",
+              "fieldValue": "={{ $fromAI('Email') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        4176,
+        1600
+      ],
+      "id": "93336f47-28f6-4c41-b3ec-13b08e52de70",
+      "name": "Remember A Person’s Email and Name",
+      "credentials": {
+        "supabaseApi": {
+          "id": "7oycgzyG2timiKkA",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Delete an event from Google Calendar",
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "virtualvoyager367@gmail.com",
+          "mode": "list",
+          "cachedResultName": "virtualvoyager367@gmail.com"
+        },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        4592,
+        1616
+      ],
+      "id": "cad39293-8a42-4b3f-afb6-cd4714dbb9c4",
+      "name": "Delete Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "HHLiE57NKdYPgfvo",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Change an existing memory from your user long term memory",
+        "operation": "update",
+        "tableId": "Long-Term Memory",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "Memory_ID",
+              "condition": "eq",
+              "keyValue": "={{ $fromAI('Memory_ID', ``, 'string') }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "Memory",
+              "fieldValue": "={{ $fromAI('memory_to_save', ``, 'string') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        4176,
+        1456
+      ],
+      "id": "fc679f83-7372-4fc8-8c82-4ab9342608c5",
+      "name": "Change User Memory",
+      "credentials": {
+        "supabaseApi": {
+          "id": "7oycgzyG2timiKkA",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Delete an existing memory from your user long term memory",
+        "operation": "delete",
+        "tableId": "Long-Term Memory",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "Memory_ID",
+              "condition": "eq",
+              "keyValue": "={{ $fromAI('Memory_ID', ``, 'string') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        4448,
+        1616
+      ],
+      "id": "5829b400-807a-42aa-9c57-4859e29f9acc",
+      "name": "Delete User Memory",
+      "credentials": {
+        "supabaseApi": {
+          "id": "7oycgzyG2timiKkA",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "Long-Term Memory",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        0,
+        352
+      ],
+      "id": "5bb4dc25-8123-420b-bfc3-f3c349cb8f85",
+      "name": "Get Long-term memories",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "7oycgzyG2timiKkA",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        224,
+        352
+      ],
+      "id": "d93107ad-f5b6-4212-bc60-faa80e706730",
+      "name": "Aggregate Memories"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "85438a94-07d1-4db7-930e-853351563152",
+              "leftValue": "={{ $('Webhook').item.json.body.user }}",
+              "rightValue": "Zeke",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "e4307027-8a48-453c-a090-7f41c00899e9",
+              "leftValue": "={{ $('Webhook').item.json.body.user }}",
+              "rightValue": "Myriam",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "3a076f0c-8d1a-4833-b53f-e54550bbd290",
+              "leftValue": "={{ $('Webhook').item.json.body.user }}",
+              "rightValue": "Brielle",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -304,
+        512
+      ],
+      "id": "211d817d-dfa9-4691-99dc-17dc11e195f0",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "Long-Term Memory",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "User",
+              "condition": "eq",
+              "keyValue": "={{ $json.login_user }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        0,
+        512
+      ],
+      "id": "347bcc22-1474-440a-84d8-94300b2a8c8a",
+      "name": "Get Long-term memories1",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "7oycgzyG2timiKkA",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        224,
+        512
+      ],
+      "id": "229a8da4-35fc-49b7-869e-57cfd307d16d",
+      "name": "Aggregate Memories1"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "Login Token",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "login_key",
+              "keyValue": "={{ $json.body.loginToken }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        400
+      ],
+      "id": "f9275959-742c-487c-9a7f-fc89c8fa4eb3",
+      "name": "Get a row",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "7oycgzyG2timiKkA",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "98bfcf10-3403-4592-bbc4-68db12b0707d",
+              "leftValue": "={{ $json.login_user }}",
+              "rightValue": "={{ $('Webhook').item.json.body.user }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -624,
+        400
+      ],
+      "id": "ee92c25a-4a3e-4806-afd0-7eedc3915611",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "numberInputs": 8,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2112,
+        416
+      ],
+      "id": "a9dfedee-8d28-477c-b0a7-fee86a066a6b",
+      "name": "Merge Node Outputs"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Invalid Login Token",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -304,
+        672
+      ],
+      "id": "4800a496-c27f-4bcd-b8fb-e856e1a99a35",
+      "name": "Respond with Invalid Token"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "85438a94-07d1-4db7-930e-853351563152",
+              "leftValue": "={{ $('Webhook').item.json.body.user }}",
+              "rightValue": "Zeke",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "e4307027-8a48-453c-a090-7f41c00899e9",
+              "leftValue": "={{ $('Webhook').item.json.body.user }}",
+              "rightValue": "Myriam",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "3a076f0c-8d1a-4833-b53f-e54550bbd290",
+              "leftValue": "={{ $('Webhook').item.json.body.user }}",
+              "rightValue": "Brielle",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2832,
+        448
+      ],
+      "id": "0326a2f3-f53a-41fc-b9df-95152440318a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "description": "Use this tool to test and run code such as Python or Javascript",
+        "workflowId": {
+          "__rl": true,
+          "value": "lnfeNUHygeoV04hu",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/lnfeNUHygeoV04hu",
+          "cachedResultName": "Run Code"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Code": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Code', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "Code"
+          ],
+          "schema": [
+            {
+              "id": "Code",
+              "displayName": "Code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        5568,
+        1440
+      ],
+      "id": "764e7133-2102-426e-9576-5713984ec0a2",
+      "name": "Run Code"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node — PDF -> single structured text output for all pages (robust)\n// Requirements: poppler-utils (pdfinfo, pdftotext) on the system\nconst fs = require('fs');\nconst path = require('path');\nconst { execSync } = require('child_process');\n\nconst tmpDir = \"/home/rpi-os/n8n-tmp\";\nif (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });\n\nif (!items || items.length === 0) throw new Error(\"No input items\");\nconst binaryKey = Object.keys(items[0].binary || {})[0];\nif (!binaryKey) throw new Error(\"No binary data found on the first item\");\n\n// Write PDF to temp file\nconst pdfBuffer = Buffer.from(items[0].binary[binaryKey].data, 'base64');\nconst tempPdfPath = path.join(tmpDir, `temp_n8n_pdf_${Date.now()}.pdf`);\nfs.writeFileSync(tempPdfPath, pdfBuffer);\n\n// Get page count via pdfinfo (poppler-utils)\nlet totalPages = 1;\ntry {\n  const pdfinfoOut = execSync(`pdfinfo \"${tempPdfPath}\"`, { encoding: 'utf8' });\n  const m = pdfinfoOut.match(/Pages:\\s+(\\d+)/i);\n  if (m) {\n    totalPages = parseInt(m[1], 10);\n  } else {\n    console.warn(\"Could not determine total pages from pdfinfo, defaulting to 1 page.\");\n  }\n} catch (err) {\n  console.error(`Error running pdfinfo: ${err.message}. Defaulting to 1 page.`);\n  totalPages = 1;\n}\n\nlet allExtractedText = \"\"; // Initialize a single string to hold all text\n\nfor (let page = 1; page <= totalPages; page++) {\n  let pageText = \"\";\n  try {\n    // Extract text from the current page using pdftotext\n    // -f: first page, -l: last page, -layout: maintains original physical layout\n    pageText = execSync(`pdftotext -f ${page} -l ${page} -layout \"${tempPdfPath}\" -`, { encoding: 'utf8' });\n  } catch (err) {\n    console.error(`Error extracting text from page ${page}:`, err.message);\n    pageText = `\\n--- ERROR: Could not extract text from page ${page} ---\\n`; // Clearly mark errors\n  }\n  \n  // Add a header for each page and then its text\n  allExtractedText += `\\n--- Page ${page} of ${totalPages} ---\\n\\n`;\n  allExtractedText += pageText.trim();\n  allExtractedText += \"\\n\\n\"; // Add extra newlines for better separation between pages\n}\n\n// Cleanup PDF\ntry { fs.unlinkSync(tempPdfPath); } catch (e) {}\n\n// Return a single item with all extracted text\nreturn [{\n  json: {\n    fileName: items[0].binary[binaryKey].fileName,\n    totalPages,\n    extractedText: allExtractedText.trim(), // Trim any leading/trailing newlines from the final output\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        656,
+        992
+      ],
+      "id": "709034e2-b230-4ed0-98fa-af0aa47c1879",
+      "name": "PDF to TXT"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node — PDF -> multi-page images (robust)\n// Requirements: pdf2pic installed in n8n's node_modules, poppler-utils (pdfinfo) on the system\nconst fs = require('fs');\nconst path = require('path');\nconst { execSync } = require('child_process');\nconst { fromPath } = require('pdf2pic');\n\nconst tmpDir = \"/home/rpi-os/n8n-tmp\";\nif (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });\n\nif (!items || items.length === 0) throw new Error(\"No input items\");\nconst binaryKey = Object.keys(items[0].binary || {})[0];\nif (!binaryKey) throw new Error(\"No binary data found on the first item\");\n\n// Write PDF to temp file\nconst pdfBuffer = Buffer.from(items[0].binary[binaryKey].data, 'base64');\nconst tempPdfPath = path.join(tmpDir, `temp_n8n_pdf_${Date.now()}.pdf`);\nfs.writeFileSync(tempPdfPath, pdfBuffer);\n\n// Get page count via pdfinfo (poppler-utils)\nlet totalPages = 1;\ntry {\n  const pdfinfoOut = execSync(`pdfinfo \"${tempPdfPath}\"`, { encoding: 'utf8' });\n  const m = pdfinfoOut.match(/Pages:\\s+(\\d+)/i);\n  if (m) totalPages = parseInt(m[1], 10);\n} catch (err) {\n  // If pdfinfo unavailable or fails, fallback to 1 page\n  totalPages = 1;\n}\n\n// Configure pdf2pic\nconst pdf2picOptions = {\n  density: 200,\n  format: \"png\",\n  width: 1200,\n  height: 1700,\n};\n\n// Create converter\nconst convert = fromPath(tempPdfPath, pdf2picOptions);\n\nconst outputItems = [];\n\n/**\n * Helper: sleep ms\n */\nconst wait = (ms) => new Promise((r) => setTimeout(r, ms));\n\nfor (let page = 1; page <= totalPages; page++) {\n  // Try to request a buffer result from pdf2pic\n  // Many pdf2pic versions return a Buffer (or an object with base64/data), but some return a path.\n  let imageBuffer = null;\n  try {\n    const res = await convert(page, { returnBuffer: true, savePath: tmpDir, saveFilename: `page_${page}` });\n\n    // Cases to handle:\n    // 1) res is a Buffer\n    // 2) res is an object { base64: '...', path: '...' }\n    // 3) res is an object with 'path' where the file was written to disk\n    if (Buffer.isBuffer(res)) {\n      imageBuffer = res;\n    } else if (res && typeof res === 'object') {\n      if (res.base64) {\n        imageBuffer = Buffer.from(res.base64, 'base64');\n      } else if (res.path && fs.existsSync(res.path)) {\n        imageBuffer = fs.readFileSync(res.path);\n        // optionally remove file afterward\n        try { fs.unlinkSync(res.path); } catch (e) {}\n      } else if (res.name) {\n        // some versions return name only\n        const possible = path.join(tmpDir, res.name);\n        // wait briefly for file to appear\n        let tries = 0;\n        while (!fs.existsSync(possible) && tries < 10) { await wait(200); tries++; }\n        if (fs.existsSync(possible)) {\n          imageBuffer = fs.readFileSync(possible);\n          try { fs.unlinkSync(possible); } catch (e) {}\n        }\n      }\n    }\n  } catch (err) {\n    // If pdf2pic call failed, try to let gm/convert produce the page file (fallback)\n    const outPath = path.join(tmpDir, `page_${page}.png`);\n    try {\n      // Use GraphicsMagick / ImageMagick via gm convert if available\n      execSync(`gm convert -density 200 \"${tempPdfPath}[${page - 1}]\" -quality 90 -resize 1200x \"${outPath}\"`);\n      // wait for file\n      let tries = 0;\n      while (!fs.existsSync(outPath) && tries < 10) { await wait(200); tries++; }\n      if (fs.existsSync(outPath)) {\n        imageBuffer = fs.readFileSync(outPath);\n        try { fs.unlinkSync(outPath); } catch (_) {}\n      }\n    } catch (gmErr) {\n      // ignore and continue — we'll throw below if no buffer found\n    }\n  }\n\n  // If still no buffer, try to read the file path we asked pdf2pic to write\n  if (!imageBuffer) {\n    const expectedPath = path.join(tmpDir, `page_${page}.png`);\n    let tries = 0;\n    while (!fs.existsSync(expectedPath) && tries < 10) { await wait(200); tries++; }\n    if (fs.existsSync(expectedPath)) {\n      imageBuffer = fs.readFileSync(expectedPath);\n      try { fs.unlinkSync(expectedPath); } catch (_) {}\n    }\n  }\n\n  if (!imageBuffer) {\n    // Give a precise error so you can debug which page failed\n    throw new Error(`Failed to obtain image for page ${page}`);\n  }\n\n  outputItems.push({\n    json: { page, totalPages },\n    binary: {\n      image: {\n        data: imageBuffer.toString('base64'),\n        mimeType: 'image/png',\n        fileName: `page_${page}.png`,\n      },\n    },\n  });\n}\n\n// Cleanup PDF\ntry { fs.unlinkSync(tempPdfPath); } catch (e) {}\n\nreturn outputItems;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        656,
+        832
+      ],
+      "id": "946bf53f-6db7-402f-b2ad-f4fcf6d9f267",
+      "name": "PDF to PNG"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "916a44d3-6b99-4667-a588-28d37f7e8a60",
+              "name": "extractedText",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        656,
+        1152
+      ],
+      "id": "3acc0f95-6aee-43ea-b434-0d5ee86cd478",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://n8n.tail851803.ts.net/mcp/a8e45e4a-08ef-4d62-b195-e09ce5a3a72d",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [
+        4992,
+        1296
+      ],
+      "id": "949d4368-2e2d-4945-b833-5a365aa48343",
+      "name": "Home Assistant MCP"
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://octoeverywhere.com/api/mcp",
+        "serverTransport": "httpStreamable",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.1,
+      "position": [
+        5568,
+        1600
+      ],
+      "id": "c73b23cc-5335-405f-a127-5527f7ddbf36",
+      "name": "Octoeverywhere MCP",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "tJh1gse1isKdwVVx",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "endpointUrl": "http://localhost:8931/",
+        "serverTransport": "httpStreamable",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.1,
+      "position": [
+        5440,
+        1600
+      ],
+      "id": "4c99d13a-4e5d-43ff-b07c-92a054d031f6",
+      "name": "Playwright MCP",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "description": "Use this tool to get ALL upcoming events within this next month, including the user's events and holidays.",
+        "workflowId": {
+          "__rl": true,
+          "value": "I9leMT02IDt4DWla",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/I9leMT02IDt4DWla",
+          "cachedResultName": "Get Calendar Events"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        4720,
+        1616
+      ],
+      "id": "69dba50d-9021-40d6-954e-3580001b41b5",
+      "name": "Get Calendar Events"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Send a message in the Discord Server",
+        "resource": "message",
+        "guildId": {
+          "__rl": true,
+          "value": "1431472621383581829",
+          "mode": "list",
+          "cachedResultName": "Le Peoples",
+          "cachedResultUrl": "https://discord.com/channels/1431472621383581829"
+        },
+        "channelId": {
+          "__rl": true,
+          "value": "1431472622557728886",
+          "mode": "list",
+          "cachedResultName": "general",
+          "cachedResultUrl": "https://discord.com/channels/1431472621383581829/1431472622557728886"
+        },
+        "content": "={{ $fromAI('Message') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discordTool",
+      "typeVersion": 2,
+      "position": [
+        5696,
+        1296
+      ],
+      "id": "37edc830-9744-438b-b934-a24725d58095",
+      "name": "Send a message in Discord",
+      "webhookId": "4c5cdf57-a161-4584-b49a-35de08656dbb",
+      "credentials": {
+        "discordBotApi": {
+          "id": "yOOhHydSvcK2IEBO",
+          "name": "Discord Bot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Run a command, this is done in a persistent shell for continuity in actions",
+        "workflowId": {
+          "__rl": true,
+          "value": "3IDE7FraBLk4Iewg",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/3IDE7FraBLk4Iewg",
+          "cachedResultName": "Command Execution"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "cmd": "={{ $fromAI('command', ``, 'string') }}",
+            "id": "={{ $('Webhook').item.json.body.conversationId }}",
+            "token": "71tj3b49x2yuw2"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "cmd",
+              "displayName": "cmd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "token",
+              "displayName": "token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        5440,
+        1296
+      ],
+      "id": "b7197076-6df7-4bf7-88ea-6ec95e15f6c0",
+      "name": "Execute Command"
+    },
+    {
+      "parameters": {
+        "model": "llama3:8b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        3792,
+        1312
+      ],
+      "id": "c2f37107-7817-4ec8-a516-04e3a93f7440",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "LjT7Pcdt5RXcEPV7",
+          "name": "Ollama account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "n8n.tail851803.ts.net",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0",
+            "content-length": "197",
+            "accept": "*/*",
+            "accept-encoding": "gzip, deflate, br, zstd",
+            "accept-language": "en-US,en;q=0.9,ru;q=0.8",
+            "content-type": "application/json",
+            "dnt": "1",
+            "origin": "https://virtualvoyager367.github.io",
+            "priority": "u=1, i",
+            "referer": "https://n8n.tail851803.ts.net/",
+            "sec-ch-ua": "\"Not:A-Brand\";v=\"99\", \"Microsoft Edge\";v=\"145\", \"Chromium\";v=\"145\"",
+            "sec-ch-ua-mobile": "?0",
+            "sec-ch-ua-platform": "\"Windows\"",
+            "sec-fetch-dest": "empty",
+            "sec-fetch-mode": "cors",
+            "sec-fetch-site": "cross-site",
+            "sec-gpc": "1",
+            "tailscale-funnel-request": "?1",
+            "x-forwarded-for": "2603:8001:f000:d7:31c1:dad7:3b45:328a",
+            "x-forwarded-host": "n8n.tail851803.ts.net",
+            "x-forwarded-proto": "https"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "message": "can you do research and install and start up casaos",
+            "conversationId": "75a27244-851a-44c1-a47d-b990a80ddb6a",
+            "user": "Zeke",
+            "mode": "text",
+            "loginToken": "jfknmFz5KKJmZjmwylt5rqjGSNZBYYNz"
+          },
+          "webhookUrl": "https://n8n.tail851803.ts.net/webhook/8c65cdd1-4ace-49eb-ab59-c9666cb0fc41",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get a row",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Node Outputs",
+            "type": "main",
+            "index": 6
+          },
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Date & Time": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Merge Node Outputs",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prompt Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate an image": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Sense of Self": {
+      "main": [
+        [
+          {
+            "node": "Merge Node Outputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Sense of Self": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Sense of Self",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Public AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond with Text Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Private AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond with Text Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt Generator": {
+      "main": [
+        [
+          {
+            "node": "Generate an image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Email Chart": {
+      "main": [
+        [
+          {
+            "node": "Aggregate User and Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate User and Email": {
+      "main": [
+        [
+          {
+            "node": "Merge Node Outputs",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "PDF to PNG",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "PDF to TXT",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Node Outputs",
+            "type": "main",
+            "index": 5
+          }
+        ]
+      ]
+    },
+    "Google search in SerpApi": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Password Security": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IP Info Source 1": {
+      "ai_tool": [
+        [
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IP Info Source 2": {
+      "ai_tool": [
+        [
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Amazon search with SerpApi": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Long-term memories": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Memories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Memories": {
+      "main": [
+        [
+          {
+            "node": "Merge Node Outputs",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Get Long-term memories",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Long-term memories1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Long-term memories1": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Memories1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Memories1": {
+      "main": [
+        [
+          {
+            "node": "Merge Node Outputs",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Get a row": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Get Sense of Self",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Node Outputs",
+            "type": "main",
+            "index": 2
+          },
+          {
+            "node": "Date & Time",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Email Chart",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond with Invalid Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Node Outputs": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Public AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Prompt Generator",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Think": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Prompt Generator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Change User Memory": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remember A Person’s Email and Name": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Change Existing Sense of Self": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add to Sense of Self": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create User Memory": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search for Flights in SerpApi": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wikipedia": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete User Memory": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Monthly Recurring Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Weekly Recurring Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Daily Recurring Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Yearly Recurring Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule All-Day Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Shopping List": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Item to Shopping List": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Item from Shopping List": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Code": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF to PNG": {
+      "main": [
+        [
+          {
+            "node": "Merge Node Outputs",
+            "type": "main",
+            "index": 5
+          }
+        ]
+      ]
+    },
+    "PDF to TXT": {
+      "main": [
+        [
+          {
+            "node": "Merge Node Outputs",
+            "type": "main",
+            "index": 7
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Merge Node Outputs",
+            "type": "main",
+            "index": 7
+          }
+        ]
+      ]
+    },
+    "Home Assistant MCP": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Octoeverywhere MCP": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Playwright MCP": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Calendar Events": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Discord": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Command": {
+      "ai_tool": [
+        [
+          {
+            "node": "Private AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Prompt Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Public AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Private AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "dynamic",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "058eca39-5423-4299-a4ed-85242297e824",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ada8247995c59354a00f49833b8a4246633a5d54eeea804826e7018ec38078ba"
+  },
+  "id": "DATzsQ2rlzwq4nOO",
+  "tags": []
+}
